@@ -1,0 +1,21 @@
+{
+  "name": "kzora-labs/croata-plus",
+  "description": "Dependencias de Web Push e email SMTP do Croata+",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-curl": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*",
+    "ext-pdo": "*",
+    "minishlink/web-push": "^11.0.1",
+    "guzzlehttp/guzzle": "^7.10",
+    "phpmailer/phpmailer": "^7.0"
+  },
+  "config": {
+    "allow-plugins": {
+      "php-http/discovery": true
+    },
+    "sort-packages": true
+  }
+}

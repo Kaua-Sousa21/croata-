@@ -1,0 +1,155 @@
+CREATE TABLE IF NOT EXISTS candidate_profiles (
+ user_id BIGINT UNSIGNED PRIMARY KEY,
+ phone VARCHAR(30) NOT NULL DEFAULT '',
+ city VARCHAR(100) NOT NULL DEFAULT '',
+ objective VARCHAR(500) NOT NULL DEFAULT '',
+ experience TEXT,
+ education TEXT,
+ training TEXT,
+ skills TEXT,
+ languages VARCHAR(500) NOT NULL DEFAULT '',
+ interest VARCHAR(80) NOT NULL DEFAULT '',
+ availability VARCHAR(100) NOT NULL DEFAULT '',
+ cv_path VARCHAR(100),
+ photo MEDIUMBLOB,
+ talent_consent_at DATETIME NULL,
+ talent_reviewed_at DATETIME NULL,
+ talent_summary VARCHAR(700) NOT NULL DEFAULT '',
+ alert_jobs TINYINT(1) NOT NULL DEFAULT 0,
+ alert_category VARCHAR(80) NOT NULL DEFAULT '',
+ alert_mode VARCHAR(40) NOT NULL DEFAULT '',
+ alert_company BIGINT UNSIGNED NULL,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ INDEX(talent_consent_at,interest), INDEX(alert_jobs,alert_category)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS candidate_favorites (
+ user_id BIGINT UNSIGNED NOT NULL,
+ job_id BIGINT UNSIGNED NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(user_id,job_id),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ FOREIGN KEY(job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+ user_id BIGINT UNSIGNED PRIMARY KEY,
+ token_hash CHAR(64) NOT NULL UNIQUE,
+ expires_at DATETIME NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ INDEX(expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS portal_notifications (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ event_key VARCHAR(100) NOT NULL,
+ title VARCHAR(160) NOT NULL,
+ body VARCHAR(500) NOT NULL DEFAULT '',
+ route VARCHAR(40) NOT NULL,
+ record_id BIGINT UNSIGNED NULL,
+ read_at DATETIME NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_notice(user_id,event_key),
+ INDEX(user_id,read_at,created_at),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS recruitment_notes (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ application_id BIGINT UNSIGNED NOT NULL,
+ author_id BIGINT UNSIGNED NULL,
+ note VARCHAR(1500) NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(application_id) REFERENCES applications(id) ON DELETE CASCADE,
+ FOREIGN KEY(author_id) REFERENCES users(id) ON DELETE SET NULL,
+ INDEX(application_id,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS recruitment_interviews (
+ application_id BIGINT UNSIGNED PRIMARY KEY,
+ scheduled_at DATETIME NOT NULL,
+ modality ENUM('presential','remote') NOT NULL,
+ instructions VARCHAR(500) NOT NULL DEFAULT '',
+ state ENUM('scheduled','completed','cancelled') NOT NULL DEFAULT 'scheduled',
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(application_id) REFERENCES applications(id) ON DELETE CASCADE,
+ INDEX(scheduled_at,state)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS job_view_dedup (
+ job_id BIGINT UNSIGNED NOT NULL,
+ view_day DATE NOT NULL,
+ visitor_hash CHAR(64) NOT NULL,
+ PRIMARY KEY(job_id,view_day,visitor_hash),
+ INDEX(view_day),
+ FOREIGN KEY(job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS job_daily_views (
+ job_id BIGINT UNSIGNED NOT NULL,
+ view_day DATE NOT NULL,
+ views INT UNSIGNED NOT NULL DEFAULT 0,
+ PRIMARY KEY(job_id,view_day),
+ INDEX(view_day),
+ FOREIGN KEY(job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS company_media (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ company_id BIGINT UNSIGNED NOT NULL,
+ kind ENUM('cover','gallery') NOT NULL,
+ image MEDIUMBLOB NOT NULL,
+ caption VARCHAR(120) NOT NULL DEFAULT '',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE,
+ INDEX(company_id,kind)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_media (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ kind ENUM('course','fair') NOT NULL,
+ record_id BIGINT UNSIGNED NOT NULL,
+ image MEDIUMBLOB NOT NULL,
+ UNIQUE KEY uq_content_media(kind,record_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS portal_audit (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ actor_id BIGINT UNSIGNED NULL,
+ action VARCHAR(60) NOT NULL,
+ record_type VARCHAR(40) NOT NULL,
+ record_id BIGINT UNSIGNED NULL,
+ detail VARCHAR(255) NOT NULL DEFAULT '',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE SET NULL,
+ INDEX(created_at), INDEX(record_type,record_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS talent_invites (
+ candidate_id BIGINT UNSIGNED NOT NULL,
+ job_id BIGINT UNSIGNED NOT NULL,
+ invited_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(candidate_id,job_id),
+ FOREIGN KEY(candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+ FOREIGN KEY(job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS portal_content (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ kind ENUM('announcement','faq','institutional') NOT NULL,
+ title VARCHAR(160) NOT NULL,
+ body TEXT NOT NULL,
+ published TINYINT(1) NOT NULL DEFAULT 0,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ INDEX(kind,published)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS portal_taxonomy (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ kind ENUM('categories','contracts','modes','districts') NOT NULL,
+ label VARCHAR(80) NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_taxonomy(kind,label)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
